@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Email confirmed — Suki</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      background: #f9fafb;
+      color: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      max-width: 420px;
+      width: 100%;
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+    }
+    .icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      background: #d1fae5;
+      color: #059669;
+      font-size: 32px;
+      line-height: 64px;
+    }
+    h1 { margin: 0 0 12px; font-size: 22px; }
+    p { margin: 0 0 20px; font-size: 15px; line-height: 22px; color: #6b7280; }
+    .btn {
+      display: inline-block;
+      background: #059669;
+      color: #fff;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 600;
+      padding: 14px 28px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+    }
+    .btn:hover { background: #047857; }
+    .hint { margin-top: 20px; font-size: 13px; color: #9ca3af; }
+    .error .icon { background: #fee2e2; color: #dc2626; }
+    .error h1 { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="icon" id="icon">✓</div>
+    <h1 id="title">Confirming your email…</h1>
+    <p id="message">Please wait a moment.</p>
+    <a class="btn" id="openApp" href="#" style="display:none">Open Suki app</a>
+    <p class="hint" id="hint" style="display:none">
+      Your account is activated. Open the Suki app and sign in with your email and password.
+    </p>
+  </div>
+  <script>
+    (function () {
+      var hash = window.location.hash || '';
+      var search = window.location.search || '';
+      var params = new URLSearchParams(search.replace(/^\?/, ''));
+      if (hash.indexOf('=') >= 0) {
+        var hashParams = new URLSearchParams(hash.replace(/^#/, ''));
+        hashParams.forEach(function (v, k) { params.set(k, v); });
+      }
+
+      var err = params.get('error_description') || params.get('error');
+      var card = document.getElementById('card');
+      var title = document.getElementById('title');
+      var message = document.getElementById('message');
+      var openApp = document.getElementById('openApp');
+      var hint = document.getElementById('hint');
+      var icon = document.getElementById('icon');
+
+      var appPath = '/auth/callback' + search + hash;
+      var deepLink = 'sukimobile://' + appPath.replace(/^\//, '');
+      var intentLink =
+        'intent://' +
+        appPath.replace(/^\//, '') +
+        '#Intent;scheme=sukimobile;package=com.carlojead.SukiMobile;end';
+
+      function isAndroid() {
+        return /Android/i.test(navigator.userAgent);
+      }
+
+      function showSuccess() {
+        icon.textContent = '✓';
+        title.textContent = 'Your account is activated!';
+        message.textContent =
+          'Thanks for confirming your email. You can now sign in to Suki with your email and password.';
+        openApp.style.display = 'inline-block';
+        openApp.href = isAndroid() ? intentLink : deepLink;
+        hint.style.display = 'block';
+      }
+
+      function showError(text) {
+        card.classList.add('error');
+        icon.textContent = '!';
+        title.textContent = 'Could not confirm email';
+        message.textContent = text;
+        openApp.style.display = 'none';
+      }
+
+      if (err) {
+        showError(decodeURIComponent(err.replace(/\+/g, ' ')));
+        return;
+      }
+
+      var hasAuth =
+        params.get('access_token') ||
+        params.get('code') ||
+        params.get('token_hash');
+
+      if (!hasAuth) {
+        showError('This confirmation link is invalid or has expired. Try signing up again or request a new email.');
+        return;
+      }
+
+      showSuccess();
+
+      try {
+        window.location.href = isAndroid() ? intentLink : deepLink;
+      } catch (e) {
+        /* user can tap Open Suki app */
+      }
+    })();
+  </script>
+</body>
+</html>
